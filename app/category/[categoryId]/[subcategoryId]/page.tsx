@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { use, useMemo, useState } from "react";
-import { Bookmark, CheckCircle2, Clock3, Search } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Bookmark, CheckCircle2, Clock3, Copy, Pencil, Search, Trash2 } from "lucide-react";
 import { useAppStore } from "@/lib/store";
 import type { Difficulty } from "@/lib/types";
 
 export default function CategoryPage({ params }: { params: Promise<{ categoryId: string; subcategoryId: string }> }) {
   const { categoryId, subcategoryId } = use(params);
-  const { categories, challenges, toggleBookmark, toggleCompleted } = useAppStore();
+  const router = useRouter();
+  const { categories, challenges, toggleBookmark, toggleCompleted, duplicateChallenge, deleteChallenge } = useAppStore();
   const [query, setQuery] = useState("");
   const [difficulty, setDifficulty] = useState<Difficulty | "All">("All");
   const category = categories.find((item) => item.id === categoryId);
@@ -39,6 +41,14 @@ export default function CategoryPage({ params }: { params: Promise<{ categoryId:
             <div className="row-actions">
               <button className={`icon-button ${challenge.bookmarked ? "active-accent" : ""}`} onClick={() => toggleBookmark(challenge.id)} aria-label="Toggle bookmark"><Bookmark size={16} fill={challenge.bookmarked ? "currentColor" : "none"} /></button>
               <button className={`icon-button ${challenge.completed ? "active-success" : ""}`} onClick={() => toggleCompleted(challenge.id)} aria-label="Toggle completed"><CheckCircle2 size={16} fill={challenge.completed ? "currentColor" : "none"} /></button>
+              <Link className="icon-button" href={`/challenge/${challenge.id}/edit`} aria-label={`Edit ${challenge.title}`}><Pencil size={15} /></Link>
+              <button className="icon-button" onClick={() => {
+                const duplicateId = duplicateChallenge(challenge.id);
+                if (duplicateId) router.push(`/challenge/${duplicateId}/edit`);
+              }} aria-label={`Duplicate ${challenge.title}`}><Copy size={15} /></button>
+              <button className="icon-button danger-action" onClick={() => {
+                if (confirm(`Delete "${challenge.title}"? This also removes its saved implementation.`)) deleteChallenge(challenge.id);
+              }} aria-label={`Delete ${challenge.title}`}><Trash2 size={15} /></button>
             </div>
           </div>
         ))}

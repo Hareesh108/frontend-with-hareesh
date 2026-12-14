@@ -9,6 +9,16 @@ export default function DashboardPage() {
   const completed = challenges.filter((challenge) => challenge.completed).length;
   const remaining = challenges.length - completed;
   const progress = challenges.length ? Math.round((completed / challenges.length) * 100) : 0;
+  const difficultyProgress = (["Easy", "Medium", "Hard"] as const).map((difficulty) => {
+    const items = challenges.filter((challenge) => challenge.difficulty === difficulty);
+    const done = items.filter((challenge) => challenge.completed).length;
+    return {
+      difficulty,
+      total: items.length,
+      done,
+      percent: items.length ? Math.round((done / items.length) * 100) : 0,
+    };
+  });
   const recent = [...challenges]
     .filter((challenge) => challenge.lastAttemptedAt)
     .sort((a, b) => (b.lastAttemptedAt || "").localeCompare(a.lastAttemptedAt || ""))
@@ -23,6 +33,17 @@ export default function DashboardPage() {
         <div className="summary-stat"><span>Completed</span><strong>{completed}</strong></div>
         <div className="summary-stat"><span>Remaining</span><strong>{remaining}</strong></div>
         <div className="summary-progress"><div className="summary-progress-label"><span>Overall progress</span><strong>{progress}%</strong></div><div className="progress-track"><span style={{ width: `${progress}%` }} /></div></div>
+      </section>
+      <section className="difficulty-progress">
+        <div className="section-heading"><h2>Progress by difficulty</h2></div>
+        <div className="difficulty-progress-grid">
+          {difficultyProgress.map((item) => (
+            <div className="difficulty-progress-item" key={item.difficulty}>
+              <div><span className={`difficulty difficulty-${item.difficulty.toLowerCase()}`}>{item.difficulty}</span><small>{item.done} / {item.total} completed</small></div>
+              <div className="progress-track"><span style={{ width: `${item.percent}%` }} /></div>
+            </div>
+          ))}
+        </div>
       </section>
       <div className="dashboard-grid">
         <section className="dashboard-section">

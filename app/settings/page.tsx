@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Download, Upload, RotateCcw } from "lucide-react";
 import { useAppStore } from "@/lib/store";
 import { z } from "zod";
+import { CategoryManager } from "@/components/category-manager";
 
 const importSchema = z.object({
   categories: z.array(z.object({
@@ -50,6 +51,7 @@ export default function SettingsPage() {
         <div className="settings-row"><div><strong>Restore sample data</strong><p>Reset categories and challenges to the initial product examples.</p></div><button className="outline-button" onClick={() => { if (confirm("Restore the initial sample data?")) restoreDefaults(); }}><RotateCcw size={16} />Restore</button></div>
         {message && <p className="settings-message">{message}</p>}
       </section>
+      <CategoryManager />
     </div>
   );
 }
