@@ -4,7 +4,6 @@ import { use, useEffect, useMemo, useState } from "react";
 import { Bookmark, CheckCircle2, RotateCcw, Save, Eye, EyeOff, Copy, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import {
-  Sandpack,
   SandpackCodeEditor,
   SandpackLayout,
   SandpackPreview,
@@ -12,6 +11,9 @@ import {
   useSandpack,
 } from "@codesandbox/sandpack-react";
 import { useAppStore } from "@/lib/store";
+import { SolutionEditor } from "@/components/solution-editor";
+import { SolutionCodeViewer, SolutionComparison } from "@/components/solution-viewer";
+import type { Solution } from "@/lib/types";
 
 function WorkspacePersistence({ challengeId }: { challengeId: string }) {
   const { sandpack } = useSandpack();
@@ -34,11 +36,23 @@ function WorkspacePersistence({ challengeId }: { challengeId: string }) {
 
 export default function ChallengePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { challenges, toggleBookmark, toggleCompleted, touchChallenge, saveUserFiles, resetChallengeFiles } = useAppStore();
+  const {
+    challenges,
+    toggleBookmark,
+    toggleCompleted,
+    touchChallenge,
+    saveUserFiles,
+    resetChallengeFiles,
+    deleteSolution,
+    setPreferredSolution,
+  } = useAppStore();
   const challenge = challenges.find((item) => item.id === id);
   const [tab, setTab] = useState<"problem" | "solutions">("problem");
   const [solutionsOpen, setSolutionsOpen] = useState(false);
-  const [solutionIndex, setSolutionIndex] = useState(0);
+  const [selectedSolutionId, setSelectedSolutionId] = useState<string>();
+  const [solutionFormOpen, setSolutionFormOpen] = useState(false);
+  const [solutionToEdit, setSolutionToEdit] = useState<Solution>();
+  const [comparisonOpen, setComparisonOpen] = useState(false);
   const [sandboxKey, setSandboxKey] = useState(0);
 
   useEffect(() => {
@@ -55,10 +69,7 @@ export default function ChallengePage({ params }: { params: Promise<{ id: string
     return <div className="page"><div className="empty-state">Challenge not found.</div></div>;
   }
 
-  const activeSolution = challenge.solutions[solutionIndex];
-  const solutionFiles = activeSolution
-    ? Object.fromEntries(activeSolution.files.map((file) => [file.path, file.code]))
-    : {};
+  const activeSolution = challenge.solutions.find((solution) => solution.id === selectedSolutionId) || challenge.solutions[0];
 
   const copyCode = async () => {
     const firstFile = challenge.userFiles?.[0] || challenge.starterFiles[0];
@@ -154,37 +165,87 @@ export default function ChallengePage({ params }: { params: Promise<{ id: string
               <p>Reveal reference implementations when you are ready to compare approaches.</p>
               <button className="primary-button" onClick={() => setSolutionsOpen(true)}><Eye size={16} />Reveal solutions</button>
             </div>
-          ) : challenge.solutions.length ? (
-            <>
-              <aside className="solution-sidebar">
-                {challenge.solutions.map((solution, index) => (
-                  <button key={solution.id} className={solutionIndex === index ? "active" : ""} onClick={() => setSolutionIndex(index)}>
-                    <span>{solution.preferred ? "Preferred" : `Approach ${index + 1}`}</span>
-                    <strong>{solution.name}</strong>
-                  </button>
-                ))}
-              </aside>
-              <div className="solution-content">
-                <h2>{activeSolution.name}</h2>
-                <p>{activeSolution.explanation}</p>
-                <Sandpack
-                  template="react-ts"
-                  theme="dark"
-                  files={solutionFiles}
-                  options={{ showTabs: true, showConsole: false, editorHeight: 420 }}
-                />
-                <div className="tradeoff-grid">
-                  <section><h3>Advantages</h3><ul>{activeSolution.advantages.map((item) => <li key={item}>{item}</li>)}</ul></section>
-                  <section><h3>Disadvantages</h3><ul>{activeSolution.disadvantages.map((item) => <li key={item}>{item}</li>)}</ul></section>
-                </div>
-                <div className="solution-notes">
-                  <div><h3>Performance</h3><p>{activeSolution.performance}</p></div>
-                  <div><h3>When to use</h3><p>{activeSolution.whenToUse}</p></div>
-                </div>
-              </div>
-            </>
           ) : (
-            <div className="solution-reveal"><h2>No reference solutions yet</h2><p>Add solutions from challenge management when this implementation is ready.</p></div>
+            <>
+              {solutionFormOpen ? (
+                <SolutionEditor
+                  key={solutionToEdit?.id || "new-solution"}
+                  challengeId={challenge.id}
+                  solution={solutionToEdit}
+                  onCancel={() => {
+                    setSolutionFormOpen(false);
+                    setSolutionToEdit(undefined);
+                  }}
+                  onSaved={() => {
+                    setSolutionFormOpen(false);
+                    setSolutionToEdit(undefined);
+                  }}
+                />
+              ) : comparisonOpen && activeSolution ? (
+                <SolutionComparison
+                  challenge={challenge}
+                  solution={activeSolution}
+                  onClose={() => setComparisonOpen(false)}
+                />
+              ) : (
+                <>
+                  <div className="solutions-actions">
+                    <p>Reference implementations stay separate from your saved work.</p>
+                    <div>
+                      <button className="outline-button" disabled={!activeSolution} onClick={() => setComparisonOpen(true)}>Compare with my code</button>
+                      <button className="primary-button" onClick={() => {
+                        setSolutionToEdit(undefined);
+                        setSolutionFormOpen(true);
+                      }}>Add solution</button>
+                    </div>
+                  </div>
+                  {activeSolution ? (
+                    <>
+                      <aside className="solution-sidebar">
+                        {challenge.solutions.map((solution, index) => (
+                          <button key={solution.id} className={activeSolution.id === solution.id ? "active" : ""} onClick={() => setSelectedSolutionId(solution.id)}>
+                            <span>{solution.preferred ? "Preferred" : `Approach ${index + 1}`}</span>
+                            <strong>{solution.name}</strong>
+                          </button>
+                        ))}
+                      </aside>
+                      <div className="solution-content">
+                        <div className="solution-content-heading">
+                          <div><h2>{activeSolution.name}</h2><p>{activeSolution.explanation}</p></div>
+                          <div className="manage-actions">
+                            {!activeSolution.preferred && <button className="outline-button" onClick={() => setPreferredSolution(challenge.id, activeSolution.id)}>Set preferred</button>}
+                            <button className="outline-button" onClick={() => {
+                              setSolutionToEdit(activeSolution);
+                              setSolutionFormOpen(true);
+                            }}>Edit</button>
+                            <button className="icon-button danger-action" aria-label={`Delete ${activeSolution.name}`} onClick={() => {
+                              if (confirm(`Delete the "${activeSolution.name}" solution?`)) {
+                                deleteSolution(challenge.id, activeSolution.id);
+                                setSelectedSolutionId(undefined);
+                              }
+                            }}>Delete</button>
+                          </div>
+                        </div>
+                        <SolutionCodeViewer solution={activeSolution} />
+                        <div className="tradeoff-grid">
+                          <section><h3>Advantages</h3><ul>{activeSolution.advantages.map((item) => <li key={item}>{item}</li>)}</ul></section>
+                          <section><h3>Disadvantages</h3><ul>{activeSolution.disadvantages.map((item) => <li key={item}>{item}</li>)}</ul></section>
+                        </div>
+                        <div className="solution-notes">
+                          <div><h3>Performance</h3><p>{activeSolution.performance}</p></div>
+                          <div><h3>When to use</h3><p>{activeSolution.whenToUse}</p></div>
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="solution-empty">
+                      <h2>No reference solutions yet</h2>
+                      <p>Add the first approach for this challenge. It will remain hidden until revealed.</p>
+                    </div>
+                  )}
+                </>
+              )}
+            </>
           )}
         </div>
       )}

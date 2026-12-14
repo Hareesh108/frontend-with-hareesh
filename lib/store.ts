@@ -2,8 +2,9 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { z } from "zod";
 import { defaultCategories, defaultChallenges } from "./data";
-import type { Category, Challenge } from "./types";
+import type { Category, Challenge, Solution, SolutionFile } from "./types";
 
 export type AppView = "dashboard" | "category" | "bookmarks" | "completed" | "settings";
 
@@ -23,6 +24,9 @@ interface AppState {
   duplicateChallenge: (id: string) => string | undefined;
   updateChallenge: (id: string, patch: Partial<Challenge>) => void;
   deleteChallenge: (id: string) => void;
+  saveSolution: (challengeId: string, solution: Solution) => void;
+  deleteSolution: (challengeId: string, solutionId: string) => void;
+  setPreferredSolution: (challengeId: string, solutionId: string) => void;
   addCategory: (name: string) => void;
   renameCategory: (id: string, name: string) => void;
   deleteCategory: (id: string) => void;
@@ -35,6 +39,49 @@ interface AppState {
   importData: (data: { categories: Category[]; challenges: Challenge[] }) => void;
 }
 
+type PersistedAppState = Pick<AppState, "categories" | "challenges" | "theme">;
+
+const storedFileSchema = z.object({ path: z.string(), code: z.string() }).passthrough();
+const storedSolutionSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  explanation: z.string(),
+  advantages: z.array(z.string()),
+  disadvantages: z.array(z.string()),
+  performance: z.string(),
+  whenToUse: z.string(),
+  preferred: z.boolean().optional(),
+  files: z.array(storedFileSchema),
+}).passthrough();
+const storedChallengeSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  description: z.string(),
+  statement: z.string(),
+  categoryId: z.string(),
+  subcategoryId: z.string(),
+  difficulty: z.enum(["Easy", "Medium", "Hard"]),
+  estimatedMinutes: z.number(),
+  tags: z.array(z.string()),
+  requirements: z.array(z.string()),
+  acceptanceCriteria: z.array(z.string()),
+  starterFiles: z.array(storedFileSchema),
+  solutions: z.array(storedSolutionSchema),
+  completed: z.boolean(),
+  bookmarked: z.boolean(),
+  lastAttemptedAt: z.string().optional(),
+  userFiles: z.array(storedFileSchema).optional(),
+}).passthrough();
+const persistedStateSchema = z.object({
+  categories: z.array(z.object({
+    id: z.string(),
+    name: z.string(),
+    subcategories: z.array(z.object({ id: z.string(), name: z.string() }).passthrough()),
+  }).passthrough()),
+  challenges: z.array(storedChallengeSchema),
+  theme: z.enum(["light", "dark"]),
+}).passthrough();
+
 function createUniqueId(name: string, existingIds: string[]) {
   const base = name.trim().toLowerCase().replace(/\W+/g, "-").replace(/^-|-$/g, "") || "category";
   let id = base;
@@ -44,6 +91,12 @@ function createUniqueId(name: string, existingIds: string[]) {
     suffix += 1;
   }
   return id;
+}
+
+function filesMatch(first: SolutionFile[], second: SolutionFile[]) {
+  return first.length === second.length && first.every(
+    (file, index) => file.path === second[index]?.path && file.code === second[index]?.code,
+  );
 }
 
 export const useAppStore = create<AppState>()(
@@ -119,6 +172,44 @@ export const useAppStore = create<AppState>()(
         })),
       deleteChallenge: (id) =>
         set((state) => ({ challenges: state.challenges.filter((challenge) => challenge.id !== id) })),
+      saveSolution: (challengeId, solution) =>
+        set((state) => ({
+          challenges: state.challenges.map((challenge) => {
+            if (challenge.id !== challengeId) return challenge;
+            const exists = challenge.solutions.some((item) => item.id === solution.id);
+            const solutions = exists
+              ? challenge.solutions.map((item) => (item.id === solution.id ? solution : item))
+              : [...challenge.solutions, solution];
+            return {
+              ...challenge,
+              solutions: solution.preferred
+                ? solutions.map((item) => ({ ...item, preferred: item.id === solution.id }))
+                : solutions,
+            };
+          }),
+        })),
+      deleteSolution: (challengeId, solutionId) =>
+        set((state) => ({
+          challenges: state.challenges.map((challenge) =>
+            challenge.id === challengeId
+              ? { ...challenge, solutions: challenge.solutions.filter((solution) => solution.id !== solutionId) }
+              : challenge,
+          ),
+        })),
+      setPreferredSolution: (challengeId, solutionId) =>
+        set((state) => ({
+          challenges: state.challenges.map((challenge) =>
+            challenge.id === challengeId
+              ? {
+                  ...challenge,
+                  solutions: challenge.solutions.map((solution) => ({
+                    ...solution,
+                    preferred: solution.id === solutionId,
+                  })),
+                }
+              : challenge,
+          ),
+        })),
       addCategory: (name) =>
         set((state) => {
           const trimmedName = name.trim();
@@ -209,6 +300,27 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: "learn-frontend-hareesh-v1",
+      version: 1,
+      migrate: (persistedState, version) => {
+        if (version !== 0) throw new Error(`Unsupported saved data version: ${version}.`);
+        const persisted: PersistedAppState = persistedStateSchema.parse(persistedState);
+        const challenges = persisted.challenges.map((challenge) => {
+          const sample = defaultChallenges.find((item) => item.id === challenge.id);
+          if (!sample || !filesMatch(challenge.starterFiles, sample.starterFiles)) return challenge;
+          return {
+            ...challenge,
+            solutions: challenge.solutions.map((solution) => {
+              const sampleSolution = sample.solutions.find((item) => item.id === solution.id);
+              if (!sampleSolution || !filesMatch(solution.files, sample.starterFiles)) return solution;
+              return { ...solution, files: sampleSolution.files };
+            }),
+          };
+        });
+        return {
+          ...persisted,
+          challenges,
+        };
+      },
       partialize: (state) => ({
         categories: state.categories,
         challenges: state.challenges,

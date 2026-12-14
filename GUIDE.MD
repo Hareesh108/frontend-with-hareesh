@@ -497,11 +497,11 @@ The challenge page and coding workspace should be the primary focus.
 - [x] Implement solution tabs.
 - [x] Keep solutions hidden by default.
 - [x] Implement multiple approaches.
-- [ ] Display complete reference code.
+- [x] Display complete reference code.
 - [x] Display approach explanations.
 - [x] Display trade-offs.
-- [ ] Support solution management.
-- [ ] Allow comparison with user implementation.
+- [x] Support solution management.
+- [x] Allow comparison with user implementation.
 
 ### Phase 5: Progress and Persistence
 
@@ -517,7 +517,7 @@ The challenge page and coding workspace should be the primary focus.
 
 - [ ] Verify all CRUD operations.
 - [ ] Verify code execution.
-- [ ] Verify solution switching.
+- [x] Verify solution switching.
 - [ ] Verify code persistence.
 - [ ] Verify challenge reset.
 - [ ] Verify browser refresh.
