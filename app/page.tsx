@@ -1,69 +1,64 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import Link from "next/link";
+import { ArrowRight, Bookmark, CheckCircle2, Circle, Clock3 } from "lucide-react";
+import { useAppStore } from "@/lib/store";
+
+export default function DashboardPage() {
+  const { challenges } = useAppStore();
+  const completed = challenges.filter((challenge) => challenge.completed).length;
+  const remaining = challenges.length - completed;
+  const progress = challenges.length ? Math.round((completed / challenges.length) * 100) : 0;
+  const recent = [...challenges]
+    .filter((challenge) => challenge.lastAttemptedAt)
+    .sort((a, b) => (b.lastAttemptedAt || "").localeCompare(a.lastAttemptedAt || ""))
+    .slice(0, 4);
+  const continueChallenge = recent[0] || challenges.find((challenge) => !challenge.completed) || challenges[0];
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <div className="page dashboard-page">
+      <div className="page-heading"><div><p className="eyebrow">Workspace</p><h1>Dashboard</h1></div></div>
+      <section className="dashboard-summary" aria-label="Practice summary">
+        <div className="summary-stat"><span>Total challenges</span><strong>{challenges.length}</strong></div>
+        <div className="summary-stat"><span>Completed</span><strong>{completed}</strong></div>
+        <div className="summary-stat"><span>Remaining</span><strong>{remaining}</strong></div>
+        <div className="summary-progress"><div className="summary-progress-label"><span>Overall progress</span><strong>{progress}%</strong></div><div className="progress-track"><span style={{ width: `${progress}%` }} /></div></div>
+      </section>
+      <div className="dashboard-grid">
+        <section className="dashboard-section">
+          <div className="section-heading"><h2>Continue practicing</h2></div>
+          {continueChallenge ? (
+            <Link className="continue-row" href={`/challenge/${continueChallenge.id}`}>
+              <div className="continue-icon"><Circle size={18} /></div>
+              <div className="continue-copy"><strong>{continueChallenge.title}</strong><span>{continueChallenge.description}</span></div>
+              <ArrowRight size={18} />
+            </Link>
+          ) : <p className="empty-copy">No challenges available.</p>}
+        </section>
+        <section className="dashboard-section">
+          <div className="section-heading"><h2>Recently attempted</h2></div>
+          <div className="recent-list">
+            {recent.map((challenge) => (
+              <Link key={challenge.id} href={`/challenge/${challenge.id}`} className="recent-row">
+                {challenge.completed ? <CheckCircle2 size={16} className="success" /> : <Clock3 size={16} />}
+                <span>{challenge.title}</span><small>{challenge.difficulty}</small>
+              </Link>
+            ))}
+            {recent.length === 0 && <p className="empty-copy">Open a challenge to start a session.</p>}
+          </div>
+        </section>
+        <section className="dashboard-section full-width">
+          <div className="section-heading"><h2>Bookmarked</h2><Link href="/bookmarks">View all</Link></div>
+          <div className="bookmark-list">
+            {challenges.filter((challenge) => challenge.bookmarked).slice(0, 4).map((challenge) => (
+              <Link key={challenge.id} href={`/challenge/${challenge.id}`} className="bookmark-row">
+                <Bookmark size={16} className="accent" /><span>{challenge.title}</span><small>{challenge.estimatedMinutes} min</small>
+              </Link>
+            ))}
+            {challenges.every((challenge) => !challenge.bookmarked) && <p className="empty-copy">No bookmarks yet.</p>}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
