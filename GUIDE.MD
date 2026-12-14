@@ -463,7 +463,7 @@ The challenge page and coding workspace should be the primary focus.
 
 - [x] Inspect existing project.
 - [x] Configure application layout.
-- [ ] Configure Shadcn UI.
+- [x] Configure Shadcn UI.
 - [x] Build sidebar.
 - [x] Build header.
 - [x] Configure routing.
