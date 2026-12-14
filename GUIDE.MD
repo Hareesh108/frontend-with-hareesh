@@ -515,7 +515,7 @@ The challenge page and coding workspace should be the primary focus.
 
 ### Phase 6: Quality Assurance
 
-- [ ] Verify all CRUD operations.
+- [x] Verify all CRUD operations.
 - [ ] Verify code execution.
 - [x] Verify solution switching.
 - [ ] Verify code persistence.
