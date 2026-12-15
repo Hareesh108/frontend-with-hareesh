@@ -1,36 +1,75 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Learn Frontend with Hareesh
+
+Learn Frontend with Hareesh is a hands-on frontend engineering challenge platform for developers practicing complex React, state management, UI implementation, performance, and frontend architecture problems.
+
+## Features
+
+- Dashboard with challenge totals and progress by difficulty
+- Basic, Intermediate, and Advanced challenge categories
+- Custom category and subcategory management
+- Challenge search and difficulty filters
+- Challenge creation, editing, duplication, bookmarking, completion, and deletion
+- Sandpack React playground with live preview
+- Per-challenge implementation persistence
+- Multiple reference solutions with trade-offs and code comparison
+- JSON import, export, and restore-to-default data controls
+- Light and dark themes
+- Responsive sidebar navigation
+- Keyboard-first global challenge search
+
+## Global Challenge Search
+
+Press `Cmd + K` on macOS or `Ctrl + K` on Windows and Linux to open the command palette.
+
+Search matches challenge titles, descriptions, tags, difficulty, categories, and subcategories. Use the arrow keys to select a result and press `Enter` to open it. Press `Escape` or click outside the dialog to close it.
+
+## Tech Stack
+
+- Next.js App Router
+- React
+- TypeScript
+- Tailwind CSS
+- Shadcn UI
+- Zustand with LocalStorage persistence
+- Sandpack
+- Lucide React
+- Zod
+- Bun
 
 ## Getting Started
 
-First, run the development server:
+Install dependencies:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+bun install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Start the development server:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+bun run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-## Learn More
+## Available Commands
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+bun run dev
+bun run lint
+bun run build
+bun run start
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Data Storage
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Categories, challenges, implementations, solutions, bookmarks, completion status, and theme preferences are stored locally in the browser with Zustand and LocalStorage.
 
-## Deploy on Vercel
+Use **Settings** to export or import application data, or restore the sample challenge library.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Project Structure
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `app/` - Next.js App Router pages and layouts
+- `components/` - application, workspace, solution, and management components
+- `lib/` - Zustand store, sample data, types, and utilities
+- `app/globals.css` - Tailwind and application styles
