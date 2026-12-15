@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Bookmark,
   CheckCircle2,
@@ -12,20 +12,26 @@ import {
   Menu,
   Moon,
   Plus,
+  Search,
   Settings,
   Sun,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAppStore } from "@/lib/store";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { categories, theme, setTheme, hydrated, setHydrated } = useAppStore();
+  const router = useRouter();
+  const { categories, challenges, theme, setTheme, hydrated, setHydrated } = useAppStore();
   const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({
     basic: true,
   });
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState("");
+  const [activeResult, setActiveResult] = useState(0);
+  const paletteInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => setHydrated(), [setHydrated]);
   useEffect(() => {
@@ -33,6 +39,60 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     root.dataset.theme = theme;
     root.classList.toggle("dark", theme === "dark");
   }, [theme]);
+
+  useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((open) => {
+          if (!open) {
+            setPaletteQuery("");
+            setActiveResult(0);
+          }
+          return !open;
+        });
+      }
+      if (event.key === "Escape") setPaletteOpen(false);
+    };
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, []);
+
+  useEffect(() => {
+    if (!paletteOpen) return;
+    window.requestAnimationFrame(() => paletteInputRef.current?.focus());
+  }, [paletteOpen]);
+
+  const paletteResults = useMemo(() => {
+    const query = paletteQuery.trim().toLowerCase();
+    const matches = challenges.filter((challenge) => {
+      const category = categories.find((item) => item.id === challenge.categoryId);
+      const subcategory = category?.subcategories.find((item) => item.id === challenge.subcategoryId);
+      return `${challenge.title} ${challenge.description} ${challenge.tags.join(" ")} ${challenge.difficulty} ${category?.name || ""} ${subcategory?.name || ""}`
+        .toLowerCase()
+        .includes(query);
+    });
+    return matches.slice(0, 8);
+  }, [categories, challenges, paletteQuery]);
+
+  const openChallenge = (id: string) => {
+    setPaletteOpen(false);
+    router.push(`/challenge/${id}`);
+  };
+
+  const handlePaletteKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (paletteResults.length === 0) return;
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setActiveResult((current) => Math.min(current + 1, paletteResults.length - 1));
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActiveResult((current) => Math.max(current - 1, 0));
+    } else if (event.key === "Enter" && paletteResults[activeResult]) {
+      event.preventDefault();
+      openChallenge(paletteResults[activeResult].id);
+    }
+  };
 
   return (
     <div className="app-shell">
@@ -113,16 +173,73 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {sidebarOpen && <button className="sidebar-backdrop" aria-label="Close navigation" onClick={() => setSidebarOpen(false)} />}
 
+      {paletteOpen && (
+        <div className="command-palette-backdrop" role="presentation" onMouseDown={() => setPaletteOpen(false)}>
+          <div
+            className="command-palette"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Search challenges"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <div className="command-palette-input">
+              <Search size={16} />
+              <input
+                ref={paletteInputRef}
+                value={paletteQuery}
+                onChange={(event) => {
+                  setPaletteQuery(event.target.value);
+                  setActiveResult(0);
+                }}
+                onKeyDown={handlePaletteKeyDown}
+                placeholder="Search title, tag, or difficulty"
+                aria-label="Search challenges"
+              />
+              <kbd>Esc</kbd>
+            </div>
+            <div className="command-palette-results">
+              {paletteResults.map((challenge, index) => (
+                <button
+                  className={`command-palette-result ${activeResult === index ? "active" : ""}`}
+                  key={challenge.id}
+                  type="button"
+                  onMouseEnter={() => setActiveResult(index)}
+                  onClick={() => openChallenge(challenge.id)}
+                >
+                  <span className="command-palette-result-icon"><Search size={14} /></span>
+                  <span className="command-palette-result-copy">
+                    <strong>{challenge.title}</strong>
+                    <span>{challenge.description || challenge.tags.join(", ")}</span>
+                  </span>
+                  <span className={`difficulty difficulty-${challenge.difficulty.toLowerCase()}`}>{challenge.difficulty}</span>
+                </button>
+              ))}
+              {paletteResults.length === 0 && (
+                <div className="command-palette-empty">No matching challenges</div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       <main className="main-area">
         <header className="topbar">
           <button className="icon-button mobile-menu" onClick={() => setSidebarOpen(true)} aria-label="Open navigation">
             <Menu size={19} />
           </button>
-          <div className="command-search">
+          <button
+            className="command-search"
+            type="button"
+            onClick={() => {
+              setPaletteQuery("");
+              setActiveResult(0);
+              setPaletteOpen(true);
+            }}
+          >
             <Command size={15} />
             <span>Search challenges</span>
             <kbd>⌘ K</kbd>
-          </div>
+          </button>
           <div className="topbar-actions">
             <Link className="new-button" href="/challenge/new">
               <Plus size={15} />

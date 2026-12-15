@@ -526,6 +526,10 @@ The challenge page and coding workspace should be the primary focus.
 - [x] Fix TypeScript errors.
 - [ ] Fix critical UI and functional bugs.
 
+### Phase 7: Product Enhancements
+
+- [x] Add keyboard-first global challenge search.
+
 ## 14. Final Product Expectations
 
 The finished application should let me:
