@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { use, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Dialog } from "@base-ui/react/dialog";
 import { Bookmark, CheckCircle2, Clock3, Copy, Pencil, Search, Trash2 } from "lucide-react";
 import { useAppStore } from "@/lib/store";
 import type { Difficulty } from "@/lib/types";
@@ -13,6 +14,7 @@ export default function CategoryPage({ params }: { params: Promise<{ categoryId:
   const { categories, challenges, toggleBookmark, toggleCompleted, duplicateChallenge, deleteChallenge } = useAppStore();
   const [query, setQuery] = useState("");
   const [difficulty, setDifficulty] = useState<Difficulty | "All">("All");
+  const [challengeToDelete, setChallengeToDelete] = useState<{ id: string; title: string } | null>(null);
   const category = categories.find((item) => item.id === categoryId);
   const subcategory = category?.subcategories.find((item) => item.id === subcategoryId);
   const filtered = useMemo(() => challenges.filter((challenge) => {
@@ -46,14 +48,38 @@ export default function CategoryPage({ params }: { params: Promise<{ categoryId:
                 const duplicateId = duplicateChallenge(challenge.id);
                 if (duplicateId) router.push(`/challenge/${duplicateId}/edit`);
               }} aria-label={`Duplicate ${challenge.title}`}><Copy size={15} /></button>
-              <button className="icon-button danger-action" onClick={() => {
-                if (confirm(`Delete "${challenge.title}"? This also removes its saved implementation.`)) deleteChallenge(challenge.id);
-              }} aria-label={`Delete ${challenge.title}`}><Trash2 size={15} /></button>
+              <button className="icon-button danger-action" onClick={() => setChallengeToDelete({ id: challenge.id, title: challenge.title })} aria-label={`Delete ${challenge.title}`}><Trash2 size={15} /></button>
             </div>
           </div>
         ))}
         {filtered.length === 0 && <div className="empty-state">No challenges match your filters.</div>}
       </div>
+      <Dialog.Root open={challengeToDelete !== null} onOpenChange={(open) => {
+        if (!open) setChallengeToDelete(null);
+      }}>
+        <Dialog.Portal>
+          <Dialog.Backdrop className="confirmation-backdrop" />
+          <Dialog.Popup className="confirmation-dialog">
+            <Dialog.Title className="confirmation-title">Delete challenge?</Dialog.Title>
+            <Dialog.Description className="confirmation-description">
+              {challengeToDelete && <>Delete &quot;{challengeToDelete.title}&quot;? This also removes its saved implementation.</>}
+            </Dialog.Description>
+            <div className="confirmation-actions">
+              <Dialog.Close className="outline-button">Cancel</Dialog.Close>
+              <button
+                type="button"
+                className="delete-confirm-button"
+                onClick={() => {
+                  if (challengeToDelete) deleteChallenge(challengeToDelete.id);
+                  setChallengeToDelete(null);
+                }}
+              >
+                Delete challenge
+              </button>
+            </div>
+          </Dialog.Popup>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   );
 }
