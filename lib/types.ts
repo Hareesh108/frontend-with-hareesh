@@ -45,5 +45,6 @@ export interface Challenge {
   completed: boolean;
   bookmarked: boolean;
   lastAttemptedAt?: string;
+  practiceDates?: string[];
   userFiles?: SolutionFile[];
 }

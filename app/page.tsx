@@ -6,6 +6,24 @@ import { useAppStore } from "@/lib/store";
 
 export default function DashboardPage() {
   const { challenges } = useAppStore();
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const firstActivityDay = new Date(today);
+  firstActivityDay.setDate(today.getDate() - today.getDay() - 11 * 7);
+  const activityByDate = new Map<string, number>();
+  challenges.forEach((challenge) => {
+    new Set(challenge.practiceDates || []).forEach((date) => {
+      activityByDate.set(date, (activityByDate.get(date) || 0) + 1);
+    });
+  });
+  const activityDays: { date: string; count: number; label: string }[] = [];
+  for (const date = new Date(firstActivityDay); date <= today; date.setDate(date.getDate() + 1)) {
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    const label = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(date);
+    activityDays.push({ date: key, count: activityByDate.get(key) || 0, label });
+  }
+  const activePracticeDays = activityDays.filter((day) => day.count > 0).length;
+  const practicedChallenges = activityDays.reduce((total, day) => total + day.count, 0);
   const completed = challenges.filter((challenge) => challenge.completed).length;
   const remaining = challenges.length - completed;
   const progress = challenges.length ? Math.round((completed / challenges.length) * 100) : 0;
@@ -43,6 +61,46 @@ export default function DashboardPage() {
               <div className="progress-track"><span style={{ width: `${item.percent}%` }} /></div>
             </div>
           ))}
+        </div>
+      </section>
+      <section className="dashboard-section activity-section" aria-label="Practice activity">
+        <div className="section-heading">
+          <h2>Practice activity</h2>
+          <span>
+            {practicedChallenges} challenge{practicedChallenges === 1 ? "" : "s"} practiced · {activePracticeDays} active {activePracticeDays === 1 ? "day" : "days"} · last 12 weeks
+          </span>
+        </div>
+        <div
+          className="activity-heatmap"
+          role="img"
+          aria-label={`${practicedChallenges} challenge${practicedChallenges === 1 ? "" : "s"} practiced across ${activePracticeDays} active ${activePracticeDays === 1 ? "day" : "days"} in the last 12 weeks`}
+        >
+          <div className="activity-weekdays" aria-hidden="true">
+            <span />
+            <span>Mon</span>
+            <span />
+            <span>Wed</span>
+            <span />
+            <span>Fri</span>
+            <span />
+          </div>
+          <div className="activity-grid">
+            {activityDays.map((day) => {
+              const level = day.count === 0 ? 0 : day.count === 1 ? 1 : day.count === 2 ? 2 : day.count <= 4 ? 3 : 4;
+              return (
+                <span
+                  className={`activity-day activity-level-${level}`}
+                  key={day.date}
+                  title={`${day.label}: ${day.count} ${day.count === 1 ? "challenge" : "challenges"} practiced`}
+                />
+              );
+            })}
+          </div>
+        </div>
+        <div className="activity-legend" aria-hidden="true">
+          <span>Less</span>
+          {[0, 1, 2, 3, 4].map((level) => <span className={`activity-day activity-level-${level}`} key={level} />)}
+          <span>More</span>
         </div>
       </section>
       <div className="dashboard-grid">

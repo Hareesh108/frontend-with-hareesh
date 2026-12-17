@@ -70,6 +70,7 @@ const storedChallengeSchema = z.object({
   completed: z.boolean(),
   bookmarked: z.boolean(),
   lastAttemptedAt: z.string().optional(),
+  practiceDates: z.array(z.string()).optional(),
   userFiles: z.array(storedFileSchema).optional(),
 }).passthrough();
 const persistedStateSchema = z.object({
@@ -81,6 +82,19 @@ const persistedStateSchema = z.object({
   challenges: z.array(storedChallengeSchema),
   theme: z.enum(["light", "dark"]),
 }).passthrough();
+
+function getLocalDateKey(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function recordPracticeDate(challenge: Challenge) {
+  const today = getLocalDateKey();
+  if (challenge.practiceDates?.includes(today)) return challenge.practiceDates;
+  return [...(challenge.practiceDates || []), today];
+}
 
 function createUniqueId(name: string, existingIds: string[]) {
   const base = name.trim().toLowerCase().replace(/\W+/g, "-").replace(/^-|-$/g, "") || "category";
@@ -122,13 +136,26 @@ export const useAppStore = create<AppState>()(
       touchChallenge: (id) =>
         set((state) => ({
           challenges: state.challenges.map((challenge) =>
-            challenge.id === id ? { ...challenge, lastAttemptedAt: new Date().toISOString() } : challenge,
+            challenge.id === id
+              ? {
+                  ...challenge,
+                  lastAttemptedAt: new Date().toISOString(),
+                  practiceDates: recordPracticeDate(challenge),
+                }
+              : challenge,
           ),
         })),
       saveUserFiles: (id, files) =>
         set((state) => ({
           challenges: state.challenges.map((challenge) =>
-            challenge.id === id ? { ...challenge, userFiles: files, lastAttemptedAt: new Date().toISOString() } : challenge,
+            challenge.id === id
+              ? {
+                  ...challenge,
+                  userFiles: files,
+                  lastAttemptedAt: new Date().toISOString(),
+                  practiceDates: recordPracticeDate(challenge),
+                }
+              : challenge,
           ),
         })),
       resetChallengeFiles: (id) =>
@@ -152,6 +179,7 @@ export const useAppStore = create<AppState>()(
               completed: false,
               bookmarked: false,
               lastAttemptedAt: undefined,
+              practiceDates: [],
               userFiles: undefined,
               starterFiles: source.starterFiles.map((file) => ({ ...file })),
               solutions: source.solutions.map((solution) => ({

@@ -529,6 +529,7 @@ The challenge page and coding workspace should be the primary focus.
 ### Phase 7: Product Enhancements
 
 - [x] Add keyboard-first global challenge search.
+- [x] Track daily practice activity on the dashboard.
 
 ## 14. Final Product Expectations
 

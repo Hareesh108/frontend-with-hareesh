@@ -5,6 +5,7 @@ Learn Frontend with Hareesh is a hands-on frontend engineering challenge platfor
 ## Features
 
 - Dashboard with challenge totals and progress by difficulty
+- Twelve-week practice activity heatmap showing distinct challenges practiced per day
 - Basic, Intermediate, and Advanced challenge categories
 - Custom category and subcategory management
 - Challenge search and difficulty filters
