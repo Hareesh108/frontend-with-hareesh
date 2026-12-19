@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useAppStore } from "@/lib/store";
+import { SelectField } from "@/components/ui/select-field";
 import type { Challenge, Difficulty, SolutionFile } from "@/lib/types";
 
 interface ChallengeFormProps {
@@ -127,13 +128,30 @@ body { margin: 0; font-family: system-ui, sans-serif; }
         <label><span>Short description</span><textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={2} /></label>
         <label><span>Problem statement</span><textarea value={statement} onChange={(event) => setStatement(event.target.value)} rows={3} /></label>
         <div className="form-grid">
-          <label><span>Category</span><select value={categoryId} onChange={(event) => {
-            const nextCategory = categories.find((item) => item.id === event.target.value);
-            setCategoryId(event.target.value);
-            setSubcategoryId(nextCategory?.subcategories[0]?.id || "");
-          }}>{categories.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
-          <label><span>Subcategory</span><select value={subcategoryId} onChange={(event) => setSubcategoryId(event.target.value)}>{category?.subcategories.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
-          <label><span>Difficulty</span><select value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}><option>Easy</option><option>Medium</option><option>Hard</option></select></label>
+          <label><span>Category</span><SelectField
+            label="Category"
+            value={categoryId}
+            options={categories.map((item) => ({ value: item.id, label: item.name }))}
+            onValueChange={(value) => {
+              const nextCategory = categories.find((item) => item.id === value);
+              setCategoryId(value);
+              setSubcategoryId(nextCategory?.subcategories[0]?.id || "");
+            }}
+          /></label>
+          <label><span>Subcategory</span><SelectField
+            label="Subcategory"
+            value={subcategoryId}
+            options={(category?.subcategories || []).map((item) => ({ value: item.id, label: item.name }))}
+            onValueChange={setSubcategoryId}
+          /></label>
+          <label><span>Difficulty</span><SelectField
+            label="Difficulty"
+            value={difficulty}
+            options={(["Easy", "Medium", "Hard"] as const).map((value) => ({ value, label: value }))}
+            onValueChange={(value) => {
+              if (value === "Easy" || value === "Medium" || value === "Hard") setDifficulty(value);
+            }}
+          /></label>
         </div>
         <div className="form-grid form-grid-time">
           <label><span>Estimated minutes</span><input type="number" min="1" value={estimatedMinutes} onChange={(event) => setEstimatedMinutes(event.target.value)} required /></label>
