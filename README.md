@@ -13,6 +13,7 @@ Learn Frontend with Hareesh is a hands-on frontend engineering challenge platfor
 - Sandpack React playground with live preview
 - Per-challenge implementation persistence
 - Multiple reference solutions with trade-offs and code comparison
+- Per-challenge acceptance and engineering self-review checklists, saved locally
 - JSON import, export, and restore-to-default data controls
 - Light and dark themes
 - Responsive sidebar navigation
@@ -23,6 +24,12 @@ Learn Frontend with Hareesh is a hands-on frontend engineering challenge platfor
 Press `Cmd + K` on macOS or `Ctrl + K` on Windows and Linux to open the command palette.
 
 Search matches challenge titles, descriptions, tags, difficulty, categories, and subcategories. Use the arrow keys to select a result and press `Enter` to open it. Press `Escape` or click outside the dialog to close it.
+
+## Engineering Self-Review
+
+Each challenge includes checkable acceptance criteria and a reusable frontend quality checklist covering keyboard access, accessibility, responsive layouts, UI states, edge cases, and performance. Review progress is stored with that challenge in LocalStorage; code is not uploaded for review.
+
+This feature takes inspiration from [Frontend Mentor's AI code review](https://www.frontendmentor.io/challenges), while keeping the review manual, transparent, and local to your browser.
 
 ## Tech Stack
 

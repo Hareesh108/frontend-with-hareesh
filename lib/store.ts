@@ -16,6 +16,7 @@ interface AppState {
   setHydrated: () => void;
   toggleCompleted: (id: string) => void;
   toggleBookmark: (id: string) => void;
+  toggleReviewCheck: (id: string, checkId: string) => void;
   touchChallenge: (id: string) => void;
   saveUserFiles: (id: string, files: Challenge["starterFiles"]) => void;
   resetChallengeFiles: (id: string) => void;
@@ -133,6 +134,19 @@ export const useAppStore = create<AppState>()(
             challenge.id === id ? { ...challenge, bookmarked: !challenge.bookmarked } : challenge,
           ),
         })),
+      toggleReviewCheck: (id, checkId) =>
+        set((state) => ({
+          challenges: state.challenges.map((challenge) => {
+            if (challenge.id !== id) return challenge;
+            const reviewChecks = challenge.reviewChecks || [];
+            return {
+              ...challenge,
+              reviewChecks: reviewChecks.includes(checkId)
+                ? reviewChecks.filter((item) => item !== checkId)
+                : [...reviewChecks, checkId],
+            };
+          }),
+        })),
       touchChallenge: (id) =>
         set((state) => ({
           challenges: state.challenges.map((challenge) =>
@@ -181,6 +195,7 @@ export const useAppStore = create<AppState>()(
               lastAttemptedAt: undefined,
               practiceDates: [],
               userFiles: undefined,
+              reviewChecks: [],
               starterFiles: source.starterFiles.map((file) => ({ ...file })),
               solutions: source.solutions.map((solution) => ({
                 ...solution,

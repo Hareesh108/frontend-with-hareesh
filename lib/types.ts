@@ -47,4 +47,5 @@ export interface Challenge {
   lastAttemptedAt?: string;
   practiceDates?: string[];
   userFiles?: SolutionFile[];
+  reviewChecks?: string[];
 }

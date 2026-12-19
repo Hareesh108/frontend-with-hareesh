@@ -530,6 +530,7 @@ The challenge page and coding workspace should be the primary focus.
 
 - [x] Add keyboard-first global challenge search.
 - [x] Track daily practice activity on the dashboard.
+- [x] Add a local, per-challenge engineering self-review checklist.
 
 ## 14. Final Product Expectations
 

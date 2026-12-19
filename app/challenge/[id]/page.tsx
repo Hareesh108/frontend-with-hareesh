@@ -15,6 +15,15 @@ import { SolutionEditor } from "@/components/solution-editor";
 import { SolutionCodeViewer, SolutionComparison } from "@/components/solution-viewer";
 import type { Solution } from "@/lib/types";
 
+const engineeringReviewChecks = [
+  { id: "keyboard", label: "Interactive controls work with a keyboard." },
+  { id: "accessibility", label: "Controls have accessible names and visible focus." },
+  { id: "responsive", label: "Layout works on narrow and wide screens." },
+  { id: "states", label: "Relevant loading, empty, and error states are handled." },
+  { id: "edge-cases", label: "Invalid input and edge cases behave predictably." },
+  { id: "performance", label: "Common interactions avoid unnecessary expensive work." },
+];
+
 function WorkspacePersistence({ challengeId }: { challengeId: string }) {
   const { sandpack } = useSandpack();
   const saveUserFiles = useAppStore((state) => state.saveUserFiles);
@@ -40,6 +49,7 @@ export default function ChallengePage({ params }: { params: Promise<{ id: string
     challenges,
     toggleBookmark,
     toggleCompleted,
+    toggleReviewCheck,
     touchChallenge,
     saveUserFiles,
     resetChallengeFiles,
@@ -70,6 +80,12 @@ export default function ChallengePage({ params }: { params: Promise<{ id: string
   }
 
   const activeSolution = challenge.solutions.find((solution) => solution.id === selectedSolutionId) || challenge.solutions[0];
+  const acceptanceChecks = challenge.acceptanceCriteria.map((criterion, index) => ({
+    id: `acceptance-${index}`,
+    label: criterion,
+  }));
+  const completedAcceptanceCount = acceptanceChecks.filter((item) => challenge.reviewChecks?.includes(item.id)).length;
+  const completedEngineeringReviewCount = engineeringReviewChecks.filter((item) => challenge.reviewChecks?.includes(item.id)).length;
 
   const copyCode = async () => {
     const firstFile = challenge.userFiles?.[0] || challenge.starterFiles[0];
@@ -116,7 +132,38 @@ export default function ChallengePage({ params }: { params: Promise<{ id: string
             </section>
             <section>
               <h2>Acceptance criteria</h2>
-              <ul className="acceptance-list">{challenge.acceptanceCriteria.map((criterion) => <li key={criterion}>{criterion}</li>)}</ul>
+              <p className="review-progress">{completedAcceptanceCount} of {acceptanceChecks.length} criteria verified</p>
+              <ul className="review-check-list">
+                {acceptanceChecks.map((item) => {
+                  const checked = challenge.reviewChecks?.includes(item.id) ?? false;
+                  return (
+                    <li key={item.id}>
+                      <label className={`review-check ${checked ? "is-checked" : ""}`}>
+                        <input type="checkbox" checked={checked} onChange={() => toggleReviewCheck(challenge.id, item.id)} />
+                        <span>{item.label}</span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+            <section>
+              <h2>Engineering self-review</h2>
+              <p className="review-progress">{completedEngineeringReviewCount} of {engineeringReviewChecks.length} quality checks complete</p>
+              <p className="review-guidance">Run through these quality checks before you mark the challenge complete.</p>
+              <ul className="review-check-list">
+                {engineeringReviewChecks.map((item) => {
+                  const checked = challenge.reviewChecks?.includes(item.id) ?? false;
+                  return (
+                    <li key={item.id}>
+                      <label className={`review-check ${checked ? "is-checked" : ""}`}>
+                        <input type="checkbox" checked={checked} onChange={() => toggleReviewCheck(challenge.id, item.id)} />
+                        <span>{item.label}</span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
             </section>
           </article>
 
